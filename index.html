@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .prediction-text {
+            font-size: 2em;
+            font-weight: bold;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .confidence {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .probability-bar {
+            margin: 10px 0;
+        }
+
+        .bar {
+            height: 30px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            transition: width 1s ease;
+        }
+
+        .weather-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .weather-CLEAR { background: #ffd93d; color: #333; }
+        .weather-CLOUDY { background: #b0c4de; color: #333; }
+        .weather-RAIN { background: #4a90e2; color: white; }
+        .weather-STORM { background: #2c3e50; color: white; }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .history-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌤️ Weather Prediction System</h1>
+            <p>AI-powered weather forecasting using machine learning</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="card">
+                <h2>📊 Enter Weather Parameters</h2>
+                <form id="predictionForm">
+                    <div class="input-group">
+                        <label>🌡️ Barometric Pressure (hPa)</label>
+                        <input type="number" id="pressure" placeholder="e.g., 1013" step="1" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>🌡️ Temperature (°C)</label>
+                        <input type="number" id="temperature" placeholder="e.g., 25" step="1" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label>💧 Humidity (%)</label>
+                        <input type="number" id="humidity" placeholder="e.g., 60" step="1" required>
+                    </div>
+
+                    <button type="submit" class="predict-btn">🔮 Predict Weather</button>
+                </form>
+
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing weather patterns...</p>
+                </div>
+
+                <div id="result" class="result">
+                    <div class="prediction-text" id="predictionText"></div>
+                    <div class="confidence" id="confidenceText"></div>
+                    <div id="probabilities"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📖 Weather Guide</h2>
+                <div style="margin-bottom: 20px;">
+                    <h3>How it works:</h3>
+                    <p style="color: #666; line-height: 1.6;">
+                        The model uses a Random Forest Classifier trained on historical weather data.
+                        It analyzes patterns in barometric pressure, temperature, and humidity to predict
+                        weather conditions (CLEAR, CLOUDY, RAIN, or STORM).
+                    </p>
+                </div>
+                
+                <h3>Weather Patterns:</h3>
+                <div style="margin-top: 15px;">
+                    <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 10px;">
+                        <strong>🌞 CLEAR</strong><br>
+                        <small>High pressure (>1012 hPa) • Low humidity (<55%)</small>
+                    </div>
+                    <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 10px;">
+                        <strong>☁️ CLOUDY</strong><br>
+                        <small>Medium pressure (1008-1012 hPa) • Medium humidity (55-70%)</small>
+                    </div>
+                    <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 10px;">
+                        <strong>🌧️ RAIN</strong><br>
+                        <small>Lower pressure (1000-1006 hPa) • High humidity (72-86%)</small>
+                    </div>
+                    <div style="margin-bottom: 10px; padding: 10px; background: #f8f9fa; border-radius: 10px;">
+                        <strong>⛈️ STORM</strong><br>
+                        <small>Very low pressure (<1000 hPa) • Very high humidity (>90%)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📜 Training Data</h2>
+            <div style="overflow-x: auto;">
+                <table class="history-table" id="historyTable">
+                    <thead>
+                        <tr><th>Pressure (hPa)</th><th>Temperature (°C)</th><th>Humidity (%)</th><th>Weather</th></tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr><td colspan="4" style="text-align: center;">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Weather icons mapping
+        const weatherIcons = {
+            'CLEAR': '☀️',
+            'CLOUDY': '☁️',
+            'RAIN': '🌧️',
+            'STORM': '⛈️'
+        };
+
+        // Prediction form handler
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            
+            // Get values
+            const data = {
+                pressure: parseFloat(document.getElementById('pressure').value),
+                temperature: parseFloat(document.getElementById('temperature').value),
+                humidity: parseFloat(document.getElementById('humidity').value)
+            };
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayResult(result);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                alert('Network error: ' + error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        });
+        
+        function displayResult(result) {
+            const weather = result.prediction;
+            const confidence = (result.confidence * 100).toFixed(1);
+            
+            document.getElementById('predictionText').innerHTML = `${weatherIcons[weather] || '🌤️'} ${weather}`;
+            document.getElementById('confidenceText').innerHTML = `Confidence: ${confidence}%`;
+            
+            // Display probabilities
+            const probsDiv = document.getElementById('probabilities');
+            probsDiv.innerHTML = '<h3 style="margin: 20px 0 10px 0;">Probability Distribution:</h3>';
+            
+            for (const [weatherType, prob] of Object.entries(result.probabilities)) {
+                const probPercent = (prob * 100).toFixed(1);
+                probsDiv.innerHTML += `
+                    <div class="probability-bar">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span>${weatherIcons[weatherType] || '📊'} ${weatherType}</span>
+                            <span>${probPercent}%</span>
+                        </div>
+                        <div class="bar" style="width: ${probPercent}%">${probPercent > 15 ? probPercent + '%' : ''}</div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('result').classList.add('show');
+        }
+        
+        // Load training data history
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/weather-history');
+                const result = await response.json();
+                
+                if (result.success) {
+                    const tbody = document.getElementById('historyBody');
+                    tbody.innerHTML = '';
+                    
+                    result.data.forEach(row => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${row.barometric_pressure}</td>
+                            <td>${row.temperature}</td>
+                            <td>${row.humidity}</td>
+                            <td><span class="weather-badge weather-${row.weather}">${weatherIcons[row.weather] || ''} ${row.weather}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+        
+        // Load history on page load
+        loadHistory();
+    </script>
+</body>
+</html>
